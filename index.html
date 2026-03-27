@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — JF Alimentação Empresarial</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f8f7f4;--bg3:#f1f5f9;
+  --text:#1a1a2e;--text2:#6b7280;--text3:#9ca3af;
+  --border:#e5e7eb;--border2:#d1d5db;
+  --amber:#f59e0b;--amber-d:#b45309;--amber-bg:#fef3c7;
+  --blue:#185fa5;--blue-bg:#dbeafe;
+  --green:#0f6e56;--green-bg:#d1fae5;
+  --purple:#6d28d9;--purple-bg:#ede9fe;
+  --red:#dc2626;--red-bg:#fee2e2;
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#111827;--bg2:#1f2937;--bg3:#374151;
+    --text:#f9fafb;--text2:#9ca3af;--text3:#6b7280;
+    --border:#374151;--border2:#4b5563;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg2);color:var(--text);min-height:100vh}
+.header{background:var(--text);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.header-left h1{font-size:16px;font-weight:600;color:#fff;letter-spacing:-.2px}
+.header-left p{font-size:12px;color:#9ca3af;margin-top:2px}
+.header-right{display:flex;gap:8px;align-items:center}
+.badge{font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;background:var(--amber);color:var(--text)}
+.badge-outline{font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.2);color:#d1d5db}
+.main{max-width:1200px;margin:0 auto;padding:20px 16px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.metric{background:var(--bg);border-radius:var(--radius-lg);padding:16px;border:1px solid var(--border)}
+.metric-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;font-weight:500}
+.metric-val{font-size:28px;font-weight:600;line-height:1}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:6px}
+.amber{color:var(--amber-d)}
+.blue{color:var(--blue)}
+.green{color:var(--green)}
+.purple{color:var(--purple)}
+.row2{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:12px;margin-bottom:16px}
+.card{background:var(--bg);border-radius:var(--radius-lg);border:1px solid var(--border);padding:16px}
+.card-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+.pr-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pr-label{font-size:11px;color:var(--text2);min-width:76px;font-weight:500}
+.pr-track{flex:1;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.pr-fill{height:100%;border-radius:3px;transition:width .4s}
+.pr-val{font-size:11px;color:var(--text3);min-width:22px;text-align:right}
+.st-row{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.st-row:last-child{border-bottom:none}
+.st-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.st-name{font-size:12px;color:var(--text);flex:1;margin-left:8px}
+.st-cnt{font-size:13px;font-weight:600;color:var(--text)}
+.st-pct{font-size:11px;color:var(--text3);margin-left:5px;min-width:28px}
+.week-section{background:var(--bg);border-radius:var(--radius-lg);border:1px solid var(--border);padding:16px;margin-bottom:16px}
+.week-grid{display:grid;grid-template-columns:repeat(13,1fr);gap:5px}
+.wk{border-radius:6px;padding:7px 3px;text-align:center;background:var(--bg3);cursor:pointer;transition:opacity .15s;border:1px solid transparent}
+.wk:hover{opacity:.75}
+.wk.active{border-color:var(--amber)}
+.wk-num{font-size:9px;color:var(--text3);margin-bottom:2px}
+.wk-cnt{font-size:13px;font-weight:600}
+.wk-bar{height:3px;border-radius:2px;margin-top:4px;background:var(--border2)}
+.wk-fill{height:100%;border-radius:2px}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.table-card{background:var(--bg);border-radius:var(--radius-lg);border:1px solid var(--border);padding:16px;margin-bottom:16px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.controls select{font-size:12px;padding:6px 10px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}
+th{font-size:10px;font-weight:600;color:var(--text2);padding:7px 10px;text-align:left;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em}
+td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg2)}
+.pill{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px}
+.p-auto{background:var(--blue-bg);color:#0c447c}
+.p-resu{background:var(--green-bg);color:#065f46}
+.p-educ{background:var(--amber-bg);color:#92400e}
+.p-prso{background:var(--purple-bg);color:#4c1d95}
+.p-ig{background:#e0e7ff;color:#3730a3}
+.p-li{background:var(--green-bg);color:#065f46}
+.p-pend{background:var(--amber-bg);color:#92400e}
+.p-prod{background:var(--blue-bg);color:#1e40af}
+.p-pub{background:var(--green-bg);color:#065f46}
+.p-canc{background:var(--red-bg);color:#991b1b}
+select.status-sel{font-size:11px;padding:3px 6px;border-radius:6px;border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
+.save-btn{font-size:12px;padding:6px 16px;border-radius:var(--radius);border:1px solid var(--amber);background:var(--amber-bg);color:var(--amber-d);cursor:pointer;font-weight:600;transition:background .15s}
+.save-btn:hover{background:var(--amber);color:#fff}
+.save-note{font-size:11px;color:var(--text3);margin-left:8px}
+@media(max-width:800px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .row2{grid-template-columns:1fr}
+  .chart-row{grid-template-columns:1fr}
+  .week-grid{grid-template-columns:repeat(7,1fr)}
+}
+@media(max-width:480px){.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Dashboard — JF Alimentação Empresarial</h1>
+    <p>Calendário editorial · 01 abr → 29 jun 2026 · Instagram + LinkedIn</p>
+  </div>
+  <div class="header-right">
+    <span class="badge-outline" id="day-badge">Dia 1 de 90</span>
+    <button class="save-btn" onclick="saveData()">Salvar progresso</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Posts totais</div>
+      <div class="metric-val amber">66</div>
+      <div class="metric-sub">90 dias planejados</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Instagram</div>
+      <div class="metric-val blue" id="m-ig">38</div>
+      <div class="metric-sub">posts planejados</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">LinkedIn</div>
+      <div class="metric-val green" id="m-li">28</div>
+      <div class="metric-sub">posts planejados</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Publicados</div>
+      <div class="metric-val purple" id="m-pub">0</div>
+      <div class="metric-sub" id="m-pub-sub">0% do total</div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Por pilar</div>
+      <div id="pilar-rows"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Status</div>
+      <div id="status-rows"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Progresso geral</div>
+      <div style="position:relative;height:140px"><canvas id="chart-status"></canvas></div>
+    </div>
+  </div>
+
+  <div class="week-section">
+    <div class="card-title" style="margin-bottom:10px">Semanas — clique para filtrar</div>
+    <div class="week-grid" id="week-grid"></div>
+  </div>
+
+  <div class="chart-row">
+    <div class="card">
+      <div class="card-title">Posts por pilar</div>
+      <div style="position:relative;height:200px"><canvas id="chart-pilar"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Instagram vs LinkedIn por mês</div>
+      <div style="position:relative;height:200px"><canvas id="chart-mes"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="card-title">Lista de posts</div>
+    <div class="controls">
+      <select id="f-mes" onchange="renderTable()">
+        <option value="">Todos os meses</option>
+        <option value="1">Mês 1 — Abril</option>
+        <option value="2">Mês 2 — Maio</option>
+        <option value="3">Mês 3 — Junho</option>
+      </select>
+      <select id="f-pilar" onchange="renderTable()">
+        <option value="">Todos os pilares</option>
+        <option value="AUTO">Autoridade</option>
+        <option value="RESU">Resultados</option>
+        <option value="EDUC">Educação</option>
+        <option value="PRSO">Prova Social</option>
+      </select>
+      <select id="f-plat" onchange="renderTable()">
+        <option value="">Todas as plataformas</option>
+        <option value="IG">Instagram</option>
+        <option value="LI">LinkedIn</option>
+      </select>
+      <select id="f-status" onchange="renderTable()">
+        <option value="">Todos os status</option>
+        <option value="Pendente">Pendente</option>
+        <option value="Em produção">Em produção</option>
+        <option value="Publicado">Publicado</option>
+        <option value="Cancelado">Cancelado</option>
+      </select>
+      <span id="filter-count" style="font-size:11px;color:var(--text3);align-self:center"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dia</th><th>Data</th><th>Sem.</th><th>Pilar</th><th>Plat.</th>
+            <th>Título do conteúdo</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const START=new Date(2026,3,1);
+const PILAR_NAMES={AUTO:'Autoridade',RESU:'Resultados',EDUC:'Educação',PRSO:'Prova Social'};
+const PILAR_COL={AUTO:'#185fa5',RESU:'#0f6e56',EDUC:'#b45309',PRSO:'#6d28d9'};
+const STATUS_COL={'Pendente':'#d97706','Em produção':'#2563eb','Publicado':'#059669','Cancelado':'#dc2626'};
+const STATUSES=['Pendente','Em produção','Publicado','Cancelado'];
+
+const RAW=[
+  [1,'AUTO','IG','Tour pela cozinha: o que você nunca viu'],
+  [2,'RESU','LI','Por que alimentação impacta produtividade'],
+  [4,'AUTO','IG','Rastreabilidade: da origem ao prato'],
+  [5,'EDUC','LI','5 erros ao contratar alimentação corporativa'],
+  [6,'PRSO','IG','Bastidores: nossa equipe em ação'],
+  [8,'RESU','IG','O que o RH disse após 6 meses de parceria'],
+  [9,'AUTO','LI','Como funciona nosso controle de qualidade'],
+  [11,'EDUC','IG','Cardápio equilibrado vs. cardápio barato'],
+  [12,'RESU','LI','Case: reduzimos custo sem perder qualidade'],
+  [13,'PRSO','IG','Parceiros que confiam na JF Alimentação'],
+  [15,'EDUC','IG','O que a NR-24 exige do refeitório'],
+  [16,'AUTO','LI','Por trás de cada refeição: logística invisível'],
+  [18,'RESU','IG','3 perguntas que todo gerente de RH deveria fazer'],
+  [19,'EDUC','LI','Alimentação e saúde mental no trabalho'],
+  [20,'AUTO','IG','Certificações e premiações: o que garantem'],
+  [22,'PRSO','IG','Depoimento: gerente de RH fala sobre parceria'],
+  [23,'RESU','LI','Calculando o ROI de uma refeição de qualidade'],
+  [25,'EDUC','IG','Cardápio da semana: o que vai no prato e por quê'],
+  [26,'AUTO','LI','Escalamos para atender o Polo — veja como'],
+  [27,'PRSO','IG','Resultado do Mês 1: o que mudou'],
+  [29,'AUTO','IG','Série Seg. Alimentar ep.1: higienização'],
+  [30,'RESU','LI','O que diferencia um fornecedor B2B'],
+  [32,'AUTO','IG','Série Seg. Alimentar ep.2: controle de temperatura'],
+  [33,'EDUC','LI','Guia completo: como avaliar um fornecedor'],
+  [34,'PRSO','IG','Equipe da JF: quem faz acontecer'],
+  [36,'AUTO','IG','Série Seg. Alimentar ep.3: rastreabilidade'],
+  [37,'RESU','LI','Como a JF atende empresas simultaneamente'],
+  [39,'EDUC','IG','O que acontece quando a alimentação falha'],
+  [40,'RESU','LI','Estudo de caso: empresa reduz absenteísmo'],
+  [41,'PRSO','IG','Um dia na cozinha industrial'],
+  [43,'AUTO','IG','Série Seg. Alimentar ep.4: descarte correto'],
+  [44,'EDUC','LI','Nutrição no trabalho: o que a ciência diz'],
+  [46,'RESU','IG','10 números que mostram a escala da JF'],
+  [47,'AUTO','LI','Processo de onboarding de um novo cliente'],
+  [48,'PRSO','IG','Reação ao cardápio: colaboradores parceiros'],
+  [50,'EDUC','IG','7 perguntas antes de assinar contrato'],
+  [51,'RESU','LI','Antes de contratar: visita à cozinha da JF'],
+  [53,'AUTO','IG','Por dentro do processo de criação de cardápio'],
+  [54,'PRSO','LI','Depoimento: diretor de facilities fala'],
+  [55,'RESU','IG','Resultado do Mês 2: métricas reais'],
+  [57,'AUTO','IG','JF é parceira confiável no Polo Industrial'],
+  [58,'EDUC','LI','Tendências em alimentação corporativa 2026'],
+  [60,'PRSO','IG','Série Vozes dos Parceiros ep.1'],
+  [61,'RESU','LI','ROI completo: 90 dias de alimentação de qualidade'],
+  [62,'AUTO','IG','Bastidores: planejamento do cardápio de maio'],
+  [64,'EDUC','IG','Collab: nutricionista fala sobre cardápio corp.'],
+  [65,'RESU','LI','Como escalar alimentação sem perder qualidade'],
+  [67,'PRSO','IG','Série Vozes dos Parceiros ep.2'],
+  [68,'AUTO','LI','Infraestrutura da JF: o que poucos têm'],
+  [69,'EDUC','IG','Mini-série: nutrição no turno da madrugada'],
+  [71,'AUTO','IG','Série Seg. Alimentar ep.5: auditoria interna'],
+  [72,'RESU','LI','Custo oculto de trocar de fornecedor'],
+  [74,'PRSO','IG','Série Vozes dos Parceiros ep.3'],
+  [75,'EDUC','LI','Checklist definitivo para RH: gestão alimentar'],
+  [76,'AUTO','IG','90 dias depois: o que mudou na JF'],
+  [78,'RESU','IG','Quanto custa não ter bom fornecedor'],
+  [79,'PRSO','LI','Compilação: o que clientes disseram em 90 dias'],
+  [81,'AUTO','IG','A operação por dentro: vídeo completo'],
+  [82,'EDUC','LI','Guia 2026: contratação estratégica B2B'],
+  [83,'PRSO','IG','Série Vozes dos Parceiros ep.4 (final)'],
+  [85,'RESU','IG','Resultado dos 90 dias: números que provam'],
+  [86,'AUTO','LI','O que vem no próximo trimestre'],
+  [88,'PRSO','IG','Obrigado: mensagem para os parceiros'],
+  [89,'EDUC','LI','Tendências de benefícios corporativos Q3 2026'],
+  [90,'AUTO','IG','Abertura do próximo ciclo: o que vem aí'],
+];
+
+function dayToDate(d){const r=new Date(START);r.setDate(r.getDate()+d-1);return r}
+function fmt(dt){return String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0')}
+function dayToMes(d){return d<=28?1:d<=56?2:3}
+function dayToWeek(d){return Math.ceil(d/7)}
+
+const POSTS=RAW.map(([day,pilar,plat,title])=>({
+  day,pilar,plat,title,
+  date:fmt(dayToDate(day)),
+  mes:dayToMes(day),
+  week:dayToWeek(day),
+  status:'Pendente'
+}));
+
+function loadData(){
+  try{
+    const saved=localStorage.getItem('jf_dashboard_v1');
+    if(saved){
+      const s=JSON.parse(saved);
+      s.forEach((st,i)=>{if(POSTS[i])POSTS[i].status=st});
+    }
+  }catch(e){}
+}
+
+function saveData(){
+  try{
+    localStorage.setItem('jf_dashboard_v1',JSON.stringify(POSTS.map(p=>p.status)));
+    const btn=document.querySelector('.save-btn');
+    btn.textContent='Salvo!';
+    setTimeout(()=>btn.textContent='Salvar progresso',1500);
+  }catch(e){}
+}
+
+function updateStatus(idx,val){
+  POSTS[idx].status=val;
+  renderAll();
+}
+
+function renderAll(){
+  renderMetrics();
+  renderPillarRows();
+  renderStatusRows();
+  renderWeekGrid();
+  updateCharts();
+}
+
+function renderMetrics(){
+  const pub=POSTS.filter(p=>p.status==='Publicado').length;
+  document.getElementById('m-pub').textContent=pub;
+  document.getElementById('m-pub-sub').textContent=Math.round(pub/POSTS.length*100)+'% do total';
+  const now=new Date();
+  const diff=Math.max(1,Math.min(90,Math.ceil((now-START)/86400000)+1));
+  document.getElementById('day-badge').textContent='Dia '+diff+' de 90';
+}
+
+function renderPillarRows(){
+  const counts={AUTO:0,RESU:0,EDUC:0,PRSO:0};
+  POSTS.forEach(p=>{if(counts[p.pilar]!==undefined)counts[p.pilar]++});
+  const total=POSTS.length;
+  document.getElementById('pilar-rows').innerHTML=Object.entries(counts).map(([k,v])=>`
+    <div class="pr-row">
+      <div class="pr-label" style="color:${PILAR_COL[k]}">${PILAR_NAMES[k]}</div>
+      <div class="pr-track"><div class="pr-fill" style="width:${Math.round(v/total*100)}%;background:${PILAR_COL[k]}"></div></div>
+      <div class="pr-val">${v}</div>
+    </div>`).join('');
+}
+
+function renderStatusRows(){
+  const counts={};
+  STATUSES.forEach(s=>counts[s]=0);
+  POSTS.forEach(p=>counts[p.status]=(counts[p.status]||0)+1);
+  const total=POSTS.length;
+  document.getElementById('status-rows').innerHTML=STATUSES.map(s=>`
+    <div class="st-row">
+      <div class="st-dot" style="background:${STATUS_COL[s]}"></div>
+      <div class="st-name">${s}</div>
+      <div class="st-cnt">${counts[s]||0}</div>
+      <div class="st-pct">${Math.round((counts[s]||0)/total*100)}%</div>
+    </div>`).join('');
+}
+
+function renderWeekGrid(){
+  document.getElementById('week-grid').innerHTML=Array.from({length:13},(_,i)=>{
+    const w=i+1;
+    const posts=POSTS.filter(p=>p.week===w);
+    const pub=posts.filter(p=>p.status==='Publicado').length;
+    const total=posts.length;
+    const pct=total?Math.round(pub/total*100):0;
+    const col=pct===100?'#059669':pct>0?'#2563eb':'#9ca3af';
+    return `<div class="wk" onclick="filterByWeek(${w})" title="Semana ${w}: ${pub}/${total}">
+      <div class="wk-num">S${w}</div>
+      <div class="wk-cnt" style="color:${col}">${total}</div>
+      <div class="wk-bar"><div class="wk-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function filterByWeek(w){
+  document.getElementById('f-mes').value='';
+  document.getElementById('f-pilar').value='';
+  document.getElementById('f-plat').value='';
+  document.getElementById('f-status').value='';
+  const filtered=POSTS.filter(p=>p.week===w);
+  renderTableWith(filtered);
+}
+
+function renderTable(){
+  const mes=document.getElementById('f-mes').value;
+  const pilar=document.getElementById('f-pilar').value;
+  const plat=document.getElementById('f-plat').value;
+  const status=document.getElementById('f-status').value;
+  const filtered=POSTS.filter(p=>
+    (!mes||p.mes==mes)&&(!pilar||p.pilar===pilar)&&
+    (!plat||p.plat===plat)&&(!status||p.status===status));
+  renderTableWith(filtered);
+}
+
+function renderTableWith(posts){
+  document.getElementById('filter-count').textContent=posts.length+' posts';
+  document.getElementById('tbody').innerHTML=posts.map(p=>{
+    const idx=POSTS.indexOf(p);
+    const pc='p-'+p.pilar.toLowerCase();
+    const plc='p-'+p.plat.toLowerCase();
+    const sc={'Pendente':'p-pend','Em produção':'p-prod','Publicado':'p-pub','Cancelado':'p-canc'}[p.status]||'p-pend';
+    return `<tr>
+      <td style="color:var(--text3);font-size:11px">${p.day}</td>
+      <td style="color:var(--text3);font-size:11px">${p.date}</td>
+      <td style="color:var(--text3);font-size:11px">S${p.week}</td>
+      <td><span class="pill ${pc}">${p.pilar}</span></td>
+      <td><span class="pill ${plc}">${p.plat}</span></td>
+      <td style="font-size:12px;max-width:320px">${p.title}</td>
+      <td>
+        <select class="status-sel" onchange="updateStatus(${idx},this.value)">
+          ${STATUSES.map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+let chartStatus=null,chartPilar=null,chartMes=null;
+function buildCharts(){
+  const isDark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const grid=isDark?'rgba(255,255,255,.08)':'rgba(0,0,0,.06)';
+  const tick=isDark?'#6b7280':'#9ca3af';
+
+  const statusCounts=STATUSES.map(s=>POSTS.filter(p=>p.status===s).length);
+  chartStatus=new Chart(document.getElementById('chart-status'),{
+    type:'doughnut',
+    data:{labels:STATUSES,datasets:[{data:statusCounts,backgroundColor:STATUSES.map(s=>STATUS_COL[s]),borderWidth:2,borderColor:isDark?'#111827':'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{legend:{position:'right',labels:{font:{size:11},color:isDark?'#9ca3af':'#6b7280',boxWidth:10,padding:8}}}}
+  });
+
+  const pilarCounts=Object.keys(PILAR_NAMES).map(k=>POSTS.filter(p=>p.pilar===k).length);
+  chartPilar=new Chart(document.getElementById('chart-pilar'),{
+    type:'bar',
+    data:{labels:Object.values(PILAR_NAMES),datasets:[{data:pilarCounts,backgroundColor:Object.values(PILAR_COL),borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{color:tick,font:{size:11}}},y:{grid:{color:grid},ticks:{color:tick,font:{size:11}}}}}
+  });
+
+  chartMes=new Chart(document.getElementById('chart-mes'),{
+    type:'bar',
+    data:{
+      labels:['Abril','Maio','Junho'],
+      datasets:[
+        {label:'Instagram',data:[1,2,3].map(m=>POSTS.filter(p=>p.mes===m&&p.plat==='IG').length),backgroundColor:'#185fa5',borderRadius:4,borderSkipped:false},
+        {label:'LinkedIn', data:[1,2,3].map(m=>POSTS.filter(p=>p.mes===m&&p.plat==='LI').length),backgroundColor:'#0f6e56',borderRadius:4,borderSkipped:false}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{size:11},color:isDark?'#9ca3af':'#6b7280',boxWidth:10,padding:8}}},
+      scales:{x:{grid:{display:false},ticks:{color:tick,font:{size:11}},stacked:true},y:{grid:{color:grid},ticks:{color:tick,font:{size:11}},stacked:true}}}
+  });
+}
+
+function updateCharts(){
+  if(!chartStatus)return;
+  const sc=STATUSES.map(s=>POSTS.filter(p=>p.status===s).length);
+  chartStatus.data.datasets[0].data=sc;
+  chartStatus.update();
+}
+
+loadData();
+renderAll();
+renderTable();
+buildCharts();
+</script>
+</body>
+</html>
